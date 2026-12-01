@@ -198,7 +198,12 @@ export async function enrichContact(
 
   if (outcome.status === 'failed') return { error: outcome.error ?? 'Lookup failed.' }
   if (outcome.status === 'not_found') {
-    return { ok: true, notice: 'Apollo had no match. No credits were charged.' }
+    return {
+      ok: true,
+      notice: outcome.person
+        ? `Apollo matched a record${outcome.person.name ? ` for ${outcome.person.name}` : ''} but returned no way to reach them. No credits charged.`
+        : 'Apollo had no match. No credits charged.',
+    }
   }
   if (outcome.status === 'partial') {
     return {

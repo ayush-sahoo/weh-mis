@@ -136,11 +136,22 @@ export class ApolloProvider implements EnrichmentProvider {
 
       const person = (raw as { person?: ApolloPerson } | null)?.person
       if (!person) {
-        // No match found: Apollo does not charge for this.
+        // No match at all. Apollo does not charge for this.
         return { status: 'not_found', person: null, creditsEstimated: 0, raw }
       }
 
       const mapped = toPerson(person, opts.withPhone)
+
+      // Apollo often returns a thin record — a name and a city, no way to reach
+      // them. That is not a result, and Apollo only charges when it actually
+      // returns contact data, so it must not be recorded as a credit spent.
+      const hasContact = Boolean(
+        mapped.email || mapped.personalEmails.length > 0 || mapped.phone,
+      )
+      if (!hasContact && !mapped.phonePending) {
+        return { status: 'not_found', person: mapped, creditsEstimated: 0, raw }
+      }
+
       return {
         status: mapped.phonePending ? 'partial' : 'complete',
         person: mapped,
