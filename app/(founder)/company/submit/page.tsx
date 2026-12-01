@@ -29,7 +29,7 @@ export default async function SubmitPage() {
         subtitle="Send whatever format you already keep. The figures are read out and staged for WEH to check."
       />
       <div className="max-w-2xl">
-        <SubmitForm orgId={org.id} reviewHref={(id) => `/company/history#${id}`} />
+        <SubmitForm orgId={org.id} />
       </div>
     </>
   )
