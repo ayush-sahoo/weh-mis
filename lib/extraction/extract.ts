@@ -1,92 +1,71 @@
-import Anthropic from '@anthropic-ai/sdk'
-import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
-import {
-  buildExtractionSchema,
-  buildSystemPrompt,
-  type ExtractionResult,
-  type MetricDefinition,
-} from './schema'
-import { buildContentBlocks, type DocumentKind } from './documents'
+import { ClaudeProvider } from './claude'
+import { DeepSeekProvider } from './deepseek'
+import type { ExtractionInput, ExtractionOutcome, ExtractionProvider } from './provider'
 
-export const EXTRACTION_MODEL = 'claude-opus-5-5'
+export type { ExtractionInput, ExtractionOutcome, ExtractionProvider }
 
-// Opus 5.5 list price, USD per million tokens.
-const INPUT_PER_MTOK = 4
-const OUTPUT_PER_MTOK = 20
-
-export type ExtractionOutcome = {
-  result: ExtractionResult
-  inputTokens: number
-  outputTokens: number
-  costUsd: number
-}
-
-export function anthropicConfigured() {
-  return Boolean(process.env.ANTHROPIC_API_KEY)
-}
-
-export async function extractFromDocument(opts: {
-  kind: DocumentKind
-  base64?: string
-  text?: string
-  fileName: string
-  companyName: string
-  businessModel: string
-  definitions: MetricDefinition[]
-}): Promise<ExtractionOutcome> {
-  if (!anthropicConfigured()) {
-    throw new Error(
-      'ANTHROPIC_API_KEY is not set, so documents cannot be read automatically. ' +
-        'Add it to .env.local, or enter this month manually.',
-    )
-  }
-
-  // Derived metrics are computed in SQL, so never ask the model for them.
-  const inputDefs = opts.definitions.filter((d) => !d.is_derived)
-  const schema = buildExtractionSchema(inputDefs.map((d) => d.key))
-
-  const client = new Anthropic()
-
-  const response = await client.messages.parse({
-    model: EXTRACTION_MODEL,
-    max_tokens: 16000,
-    system: buildSystemPrompt(inputDefs, opts.companyName, opts.businessModel),
-    messages: [
-      {
-        role: 'user',
-        content: buildContentBlocks(
-          opts.kind,
-          { base64: opts.base64, text: opts.text },
-          opts.fileName,
-        ),
-      },
-    ],
-    output_config: { format: zodOutputFormat(schema) },
-  })
-
-  const parsed = response.parsed_output as ExtractionResult | null
-  if (!parsed) {
-    throw new Error('The model returned a response that did not match the expected shape.')
-  }
-
-  const inputTokens = response.usage.input_tokens ?? 0
-  const outputTokens = response.usage.output_tokens ?? 0
-
-  return {
-    result: parsed,
-    inputTokens,
-    outputTokens,
-    costUsd:
-      (inputTokens / 1_000_000) * INPUT_PER_MTOK +
-      (outputTokens / 1_000_000) * OUTPUT_PER_MTOK,
-  }
+const PROVIDERS: Record<string, () => ExtractionProvider> = {
+  claude: () => new ClaudeProvider(),
+  deepseek: () => new DeepSeekProvider(),
 }
 
 /**
- * A scale the model could not identify is the highest-risk outcome, so it is
- * surfaced as a warning rather than silently accepted.
+ * EXTRACTION_PROVIDER picks explicitly; otherwise whichever key is present
+ * wins, so adding a key is enough to switch.
  */
-export function scaleWarning(result: ExtractionResult): string | null {
+export function getExtractionProvider(): ExtractionProvider | null {
+  const named = process.env.EXTRACTION_PROVIDER?.toLowerCase().trim()
+  if (named) {
+    const factory = PROVIDERS[named]
+    if (!factory) return null
+    const provider = factory()
+    return provider.isConfigured() ? provider : null
+  }
+
+  for (const factory of [PROVIDERS.claude, PROVIDERS.deepseek]) {
+    const provider = factory()
+    if (provider.isConfigured()) return provider
+  }
+  return null
+}
+
+export function extractionConfigured() {
+  return getExtractionProvider() !== null
+}
+
+/** Human-readable name of whatever is configured, for error messages. */
+export function configuredProviderName(): string | null {
+  return getExtractionProvider()?.name ?? null
+}
+
+export async function extractFromDocument(input: ExtractionInput): Promise<ExtractionOutcome> {
+  const provider = getExtractionProvider()
+  if (!provider) {
+    const named = process.env.EXTRACTION_PROVIDER
+    throw new Error(
+      named
+        ? `EXTRACTION_PROVIDER is set to "${named}" but its API key is missing.`
+        : 'No extraction provider is configured. Set ANTHROPIC_API_KEY or DEEPSEEK_API_KEY ' +
+          'in .env.local, or enter this month manually.',
+    )
+  }
+
+  if (input.kind === 'pdf' && !provider.supportsPdf()) {
+    throw new Error(
+      `${provider.name} cannot read PDFs directly. Upload the spreadsheet instead, ` +
+        'or paste the figures as an update.',
+    )
+  }
+
+  return provider.extract(input)
+}
+
+/** Re-exported so existing callers keep working. */
+export { type ExtractionResult } from './schema'
+
+export function scaleWarning(result: {
+  detected_unit_scale: string
+}): string | null {
   if (result.detected_unit_scale === 'unknown') {
     return 'The unit scale could not be determined. Check every currency figure against the document before approving.'
   }

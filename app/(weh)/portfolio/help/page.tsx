@@ -7,7 +7,6 @@ import { Card, CardBody } from '@/components/ui/card'
 export const instant = false
 
 const TONE = { new: 'warn', in_progress: 'accent', resolved: 'good', declined: 'neutral' } as const
-const URGENCY = { high: 'bad', normal: 'neutral', low: 'neutral' } as const
 
 export default async function HelpInboxPage() {
   const supabase = await createClient()

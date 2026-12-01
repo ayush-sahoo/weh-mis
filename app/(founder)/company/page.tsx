@@ -20,7 +20,7 @@ import { toDerivedRow } from '@/lib/metrics/types'
 export const instant = false
 
 export default async function CompanyDashboard() {
-  const user = await requireFounder()
+  await requireFounder() // gate only; the queries below are scoped by RLS
   const supabase = await createClient()
 
   const { data: orgs } = await supabase.from('organizations').select('*').order('name')

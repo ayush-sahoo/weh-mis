@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getSessionUser, isWeh } from '@/lib/auth'
-import { extractFromDocument, anthropicConfigured, EXTRACTION_MODEL } from '@/lib/extraction/extract'
+import { extractFromDocument, extractionConfigured } from '@/lib/extraction/extract'
 import {
   csvToText,
   kindFromFile,
@@ -64,11 +64,12 @@ export async function ingestDocument(
   if (!isWeh(user.role) && !user.orgIds.includes(orgId)) {
     return { error: 'You cannot submit for that company.' }
   }
-  if (!anthropicConfigured()) {
+  if (!extractionConfigured()) {
     return {
       error:
-        'Document reading is not configured yet (ANTHROPIC_API_KEY is missing). ' +
-        'The file can still be uploaded, but a reviewer will have to key the numbers in.',
+        'Document reading is not configured yet: set ANTHROPIC_API_KEY or ' +
+        'DEEPSEEK_API_KEY. The file can still be uploaded, but a reviewer will ' +
+        'have to key the numbers in.',
     }
   }
 
@@ -123,6 +124,7 @@ export async function ingestDocument(
       kind,
       ...payload,
       fileName: file.name,
+      mimeType: file.type || null,
       companyName: org.name,
       businessModel: org.business_model,
       definitions: defs,
@@ -169,8 +171,11 @@ export async function ingestBrief(
   if (!isWeh(user.role) && !user.orgIds.includes(orgId)) {
     return { error: 'You cannot submit for that company.' }
   }
-  if (!anthropicConfigured()) {
-    return { error: 'Document reading is not configured yet (ANTHROPIC_API_KEY is missing).' }
+  if (!extractionConfigured()) {
+    return {
+      error:
+        'Document reading is not configured yet: set ANTHROPIC_API_KEY or DEEPSEEK_API_KEY.',
+    }
   }
 
   const supabase = await createClient()
@@ -312,7 +317,7 @@ async function persistExtraction(opts: {
   await supabase.from('extraction_runs').insert({
     document_id: opts.documentId,
     period_id: periodId,
-    model: EXTRACTION_MODEL,
+    model: opts.outcome.model,
     status: 'succeeded',
     input_tokens: outcome.inputTokens,
     output_tokens: outcome.outputTokens,

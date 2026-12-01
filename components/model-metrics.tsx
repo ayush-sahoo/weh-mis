@@ -1,4 +1,4 @@
-import { Card, CardBody, CardHeader } from '@/components/ui/card'
+import { Card, CardHeader } from '@/components/ui/card'
 import { BUSINESS_MODEL_LABELS, formatCurrency, formatMonth, formatNumber, formatPercent } from '@/lib/utils'
 import { num } from '@/lib/metrics/types'
 
