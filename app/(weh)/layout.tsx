@@ -10,6 +10,7 @@ import { Shell, type NavItem } from '@/components/shell'
 const NAV: NavItem[] = [
   { href: '/portfolio', label: 'Portfolio' },
   { href: '/portfolio/compare', label: 'Compare' },
+  { href: '/portfolio/bulk', label: 'Bulk upload' },
   { href: '/portfolio/review', label: 'Review' },
   { href: '/portfolio/reporting', label: 'Reporting' },
   { href: '/portfolio/help', label: 'Requests' },

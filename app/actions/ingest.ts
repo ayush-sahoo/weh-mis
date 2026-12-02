@@ -44,14 +44,23 @@ async function loadContext(orgId: string) {
   return { org, defs: (defs ?? []) as MetricDefinition[] }
 }
 
-/**
- * Upload a PDF / spreadsheet / CSV, read it, and stage the result for review.
- * Nothing reaches analytics here: the period lands as needs_review.
- */
+/** Form-bound wrapper for useActionState. */
 export async function ingestDocument(
   _prev: IngestState,
   formData: FormData,
 ): Promise<IngestState> {
+  return ingestDocumentFile(formData)
+}
+
+/**
+ * Upload a PDF / spreadsheet / CSV, read it, and stage the result for review.
+ * Nothing reaches analytics here: the period lands as needs_review.
+ *
+ * Called directly, one file per request, by the bulk uploader. That is not a
+ * stylistic choice: a Vercel function caps the request body at 4.5 MB, so a
+ * batch of MIS packs cannot be sent in a single call.
+ */
+export async function ingestDocumentFile(formData: FormData): Promise<IngestState> {
   const user = await getSessionUser()
   if (!user) return { error: 'Your session expired. Sign in again.' }
 
