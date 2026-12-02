@@ -18,6 +18,26 @@ function appUrl() {
   return 'http://localhost:3000'
 }
 
+/**
+ * Where Apollo posts a revealed phone number.
+ *
+ * `token` is our own shared secret, checked inside the route handler. The
+ * Vercel bypass solves a different problem: deployment protection sits in
+ * front of the function, and Apollo cannot sign in to Vercel, so without it
+ * the callback is turned away before any of our code runs. It is only set
+ * when the project actually has protection enabled.
+ */
+function apolloWebhookUrl(ref: string) {
+  const url = new URL('/api/webhooks/apollo', appUrl())
+  url.searchParams.set('token', process.env.APOLLO_WEBHOOK_SECRET ?? '')
+  url.searchParams.set('ref', ref)
+
+  const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET
+  if (bypass) url.searchParams.set('x-vercel-protection-bypass', bypass)
+
+  return url.toString()
+}
+
 /** Founder raises an ask. Saved first, emailed second — mail is best effort. */
 export async function createHelpRequest(
   _prev: HelpState,
@@ -170,9 +190,7 @@ export async function enrichContact(
     {
       withPhone,
       // Apollo posts phone numbers back here, keyed by the row id.
-      webhookUrl: withPhone
-        ? `${appUrl()}/api/webhooks/apollo?token=${process.env.APOLLO_WEBHOOK_SECRET ?? ''}&ref=${pending?.id ?? ''}`
-        : undefined,
+      webhookUrl: withPhone ? apolloWebhookUrl(pending?.id ?? '') : undefined,
       requestId,
     },
   )
