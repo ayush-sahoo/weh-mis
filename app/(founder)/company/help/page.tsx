@@ -18,10 +18,12 @@ export default async function FounderHelpPage() {
   const { data: orgs } = await supabase.from('organizations').select('id, name').order('name')
   const org = orgs?.[0]
 
-  // The founder-safe view: internal notes are not in it.
+  // Internal notes live in help_request_notes, which founders cannot read, so
+  // the base table is safe for them. Columns are listed rather than selected
+  // with * so a future internal column cannot leak here by accident.
   const { data: requests } = await supabase
-    .from('my_help_requests')
-    .select('*')
+    .from('help_requests')
+    .select('id, org_id, type, subject, context, urgency, status, shared_with_founder, created_at')
     .order('created_at', { ascending: false })
 
   return (

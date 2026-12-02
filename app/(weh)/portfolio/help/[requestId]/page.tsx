@@ -23,11 +23,18 @@ export default async function HelpRequestPage(
   if (!req) notFound()
   const org = Array.isArray(req.organizations) ? req.organizations[0] : req.organizations
 
-  const { data: resultsRaw } = await supabase
-    .from('enrichment_results')
-    .select('*')
-    .eq('help_request_id', requestId)
-    .order('created_at', { ascending: false })
+  const [{ data: resultsRaw }, { data: internalNote }] = await Promise.all([
+    supabase
+      .from('enrichment_results')
+      .select('*')
+      .eq('help_request_id', requestId)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('help_request_notes')
+      .select('note')
+      .eq('help_request_id', requestId)
+      .maybeSingle(),
+  ])
 
   const results: EnrichmentView[] = (resultsRaw ?? []).map((r) => ({
     id: r.id,
@@ -131,7 +138,7 @@ export default async function HelpRequestPage(
           <ResolvePanel
             requestId={requestId}
             status={req.status}
-            resolutionNote={req.resolution_note}
+            resolutionNote={internalNote?.note ?? null}
             sharedWithFounder={req.shared_with_founder}
           />
         </div>

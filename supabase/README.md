@@ -23,6 +23,9 @@ supabase db push
   burn, runway and growth are derived here and never stored, so restating an
   input fixes every number downstream.
 
+Internal notes on a founder request live in `help_request_notes`, a WEH-only
+table, so `help_requests` itself holds nothing a founder should not see.
+
 ## Two things that are load-bearing
 
 1. **Analytics views are `security_invoker = true`.** A Postgres view runs as its

@@ -233,13 +233,19 @@ export async function resolveHelpRequest(
     .from('help_requests')
     .update({
       status,
-      resolution_note: resolutionNote || null,
       shared_with_founder: sharedWithFounder || null,
       assigned_to: user.id,
     })
     .eq('id', requestId)
 
   if (error) return { error: error.message }
+
+  // The internal note lives in a WEH-only table, out of founders' reach.
+  const { error: noteError } = await supabase.from('help_request_notes').upsert(
+    { help_request_id: requestId, note: resolutionNote || null, author: user.id },
+    { onConflict: 'help_request_id' },
+  )
+  if (noteError) return { error: noteError.message }
 
   revalidatePath('/portfolio/help')
   revalidatePath(`/portfolio/help/${requestId}`)
