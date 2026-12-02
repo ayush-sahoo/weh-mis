@@ -39,6 +39,15 @@ function LookupButton({ label }: { label: string }) {
   )
 }
 
+function RecheckButton() {
+  const { pending } = useFormStatus()
+  return (
+    <Button type="submit" size="sm" variant="secondary" disabled={pending}>
+      {pending ? 'Asking Apollo again…' : 'Re-check for phone — up to 9 credits'}
+    </Button>
+  )
+}
+
 function SaveButton() {
   const { pending } = useFormStatus()
   return (
@@ -155,6 +164,24 @@ export function EnrichPanel({
                 {r.error ?? 'No match found. No credits were charged.'}
               </p>
             )}
+
+            {/* Apollo delivers mobiles out of band, so a callback can be lost in
+                transit. Rather than leave the row stuck, offer a way to ask
+                again — stating the cost, because it is a fresh lookup. */}
+            {r.requestedPhone && !r.phone && r.status !== 'failed' ? (
+              <div className="mt-3 border-t border-border pt-2.5">
+                <p className="mb-2 text-[11px] leading-snug text-fg-muted">
+                  Apollo sends mobile numbers separately and they usually arrive
+                  within a minute. If nothing appears, the callback did not reach
+                  us and asking again is the only way to recover it.
+                </p>
+                <form action={action}>
+                  <input type="hidden" name="request_id" value={requestId} />
+                  <input type="hidden" name="with_phone" value="yes" />
+                  <RecheckButton />
+                </form>
+              </div>
+            ) : null}
           </div>
         ))}
       </CardBody>
