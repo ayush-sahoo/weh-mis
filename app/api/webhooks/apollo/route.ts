@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { timingSafeEqual } from 'node:crypto'
-import { createAdminClient } from '@/lib/supabase/server'
+import { createWebhookClient } from '@/lib/supabase/server'
 
 /**
  * Apollo delivers revealed phone numbers out of band rather than in the match
@@ -77,31 +77,27 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, reason: 'invalid json' }, { status: 400 })
   }
 
-  let supabase
-  try {
-    supabase = createAdminClient()
-  } catch {
-    // Without the service key there is no session to write under. Fail loudly
-    // in the log rather than silently dropping a number already paid for.
-    console.error('[apollo-webhook] SUPABASE_SECRET_KEY missing; phone dropped for', ref)
-    return NextResponse.json({ ok: false, reason: 'server not configured' }, { status: 500 })
-  }
-
   const phone = extractPhone(payload)
+  const supabase = createWebhookClient()
 
-  const { error } = await supabase
-    .from('enrichment_results')
-    .update({
-      phone,
-      status: phone ? 'complete' : 'partial',
-      raw_webhook: payload as Record<string, unknown>,
-      error: phone ? null : 'Apollo returned no phone number for this person.',
-    })
-    .eq('id', ref)
+  // This client is `anon` and can touch nothing directly. The function is the
+  // only thing it may call, and it re-checks the same secret server-side, so
+  // the token is verified twice over: here, and inside the database.
+  const { data, error } = await supabase.rpc('apollo_apply_phone', {
+    p_ref: ref,
+    p_secret: process.env.APOLLO_WEBHOOK_SECRET ?? '',
+    p_phone: phone,
+    p_payload: payload as Record<string, unknown>,
+  })
 
   if (error) {
-    console.error('[apollo-webhook] update failed:', error.message)
+    console.error('[apollo-webhook] apply failed:', error.message)
     return NextResponse.json({ ok: false }, { status: 500 })
+  }
+  if (data === false) {
+    // A number was paid for and has nowhere to go; say so rather than 200.
+    console.error('[apollo-webhook] no enrichment row matched ref', ref)
+    return NextResponse.json({ ok: false, reason: 'unknown ref' }, { status: 404 })
   }
 
   return NextResponse.json({ ok: true, phone: Boolean(phone) })

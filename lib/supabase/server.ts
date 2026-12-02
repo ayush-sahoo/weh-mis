@@ -35,18 +35,17 @@ export async function createClient() {
 }
 
 /**
- * Service-role client. Bypasses RLS — only for contexts with no user session,
- * i.e. the Apollo phone webhook. Never import this into a component.
+ * Sessionless client for the Apollo phone webhook, which arrives with no user.
+ *
+ * Deliberately the publishable key, not the service-role key. This reaches
+ * Postgres as `anon` and so can do nothing on its own: RLS denies it every
+ * table. Its one capability is the apollo_apply_phone function, which checks
+ * the shared secret before writing. A service-role key here would bypass all
+ * RLS for the sake of a single column update, so anything that read the
+ * environment would hold unrestricted access to the database.
  */
-export function createAdminClient() {
-  const secret = process.env.SUPABASE_SECRET_KEY
-  if (!secret) {
-    throw new Error(
-      'SUPABASE_SECRET_KEY is not set. Get it from the Supabase dashboard ' +
-        '(Project Settings -> API Keys) and add it to .env.local.',
-    )
-  }
-  return createServerClient(URL, secret, {
+export function createWebhookClient() {
+  return createServerClient(URL, KEY, {
     cookies: { getAll: () => [], setAll: () => {} },
   })
 }
