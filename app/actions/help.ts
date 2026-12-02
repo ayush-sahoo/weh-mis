@@ -9,7 +9,13 @@ import { escapeHtml, sendEmail } from '@/lib/email/send'
 export type HelpState = { error?: string; ok?: boolean; notice?: string }
 
 function appUrl() {
-  return process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '') ?? 'http://localhost:3000'
+  const explicit = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '')
+  if (explicit) return explicit
+  // On Vercel this is set automatically, so the Apollo webhook URL is correct
+  // on the first deploy without having to know the domain in advance.
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  if (vercel) return `https://${vercel}`
+  return 'http://localhost:3000'
 }
 
 /** Founder raises an ask. Saved first, emailed second — mail is best effort. */
