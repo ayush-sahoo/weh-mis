@@ -1,4 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
+import { orgParam, resolveFounderOrg } from '@/lib/founder-org'
+import { CompanyPicker } from '@/components/company-picker'
 import { PageHeader } from '@/components/shell'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardBody } from '@/components/ui/card'
@@ -20,21 +22,36 @@ const EXPLAIN: Record<string, string> = {
   draft: 'Started but not submitted.',
 }
 
-export default async function HistoryPage() {
+export default async function HistoryPage(props: PageProps<'/company/history'>) {
   const supabase = await createClient()
+  const { orgs, org } = await resolveFounderOrg(orgParam(await props.searchParams))
 
-  const { data: periods } = await supabase
+  // Scoped to the selected company — RLS alone would return every company this
+  // founder belongs to, silently mixing two histories into one list.
+  const query = supabase
     .from('mis_periods')
     .select('id, period_month, status, created_at, approved_at, documents(file_name, kind)')
     .order('period_month', { ascending: false })
+  if (org) query.eq('org_id', org.id)
+  const { data: periods } = await query
 
   const rows = periods ?? []
 
   return (
     <>
+      {orgs.length > 1 && org ? (
+        <div className="mb-3 flex justify-end">
+          <CompanyPicker orgs={orgs} current={org.slug} />
+        </div>
+      ) : null}
+
       <PageHeader
         title="Submission history"
-        subtitle="Every month you have sent, and where it stands."
+        subtitle={
+          orgs.length > 1 && org
+            ? `Every month sent for ${org.name}, and where it stands.`
+            : 'Every month you have sent, and where it stands.'
+        }
       />
 
       {!rows.length ? (

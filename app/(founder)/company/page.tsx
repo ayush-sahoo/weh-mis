@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import { requireFounder } from '@/lib/auth'
+import { orgParam, resolveFounderOrg } from '@/lib/founder-org'
+import { CompanyPicker } from '@/components/company-picker'
 import { createClient } from '@/lib/supabase/server'
 import { PageHeader, StatTile } from '@/components/shell'
 import { Badge, Delta } from '@/components/ui/badge'
@@ -19,12 +21,11 @@ import { toDerivedRow } from '@/lib/metrics/types'
 
 export const instant = false
 
-export default async function CompanyDashboard() {
+export default async function CompanyDashboard(props: PageProps<'/company'>) {
   await requireFounder() // gate only; the queries below are scoped by RLS
   const supabase = await createClient()
 
-  const { data: orgs } = await supabase.from('organizations').select('*').order('name')
-  const org = orgs?.[0]
+  const { orgs, org } = await resolveFounderOrg(orgParam(await props.searchParams))
 
   if (!org) {
     return (
@@ -38,6 +39,14 @@ export default async function CompanyDashboard() {
       </Card>
     )
   }
+
+  const { data: full } = await supabase
+    .from('organizations')
+    .select('*')
+    .eq('id', org.id)
+    .single()
+  const company = full ?? org
+  const orgQuery = orgs.length > 1 ? `?org=${encodeURIComponent(org.slug)}` : ''
 
   const { data: derivedRaw } = await supabase
     .from('mis_derived')
@@ -55,18 +64,24 @@ export default async function CompanyDashboard() {
 
   return (
     <>
+      {orgs.length > 1 ? (
+        <div className="mb-3 flex justify-end">
+          <CompanyPicker orgs={orgs} current={org.slug} />
+        </div>
+      ) : null}
+
       <PageHeader
-        title={org.name}
+        title={company.name}
         subtitle={
           <span className="flex items-center gap-2">
-            <Badge tone="accent">{BUSINESS_MODEL_LABELS[org.business_model]}</Badge>
+            <Badge tone="accent">{BUSINESS_MODEL_LABELS[company.business_model]}</Badge>
             <span className="text-sm text-fg-muted">
               {latest ? `Last approved ${formatMonth(latest.period_month)}` : 'No approved months yet'}
             </span>
           </span>
         }
         action={
-          <Link href="/company/submit">
+          <Link href={`/company/submit${orgQuery}`}>
             <Button size="sm">Submit this month</Button>
           </Link>
         }
@@ -78,7 +93,7 @@ export default async function CompanyDashboard() {
             <p className="text-sm text-warn">
               {formatMonth(lastMonth)} has not been submitted yet.
             </p>
-            <Link href="/company/submit">
+            <Link href={`/company/submit${orgQuery}`}>
               <Button size="sm" variant="secondary">
                 Upload it now
               </Button>
@@ -156,7 +171,7 @@ export default async function CompanyDashboard() {
               Nothing approved yet. Submit a month and it will appear here once WEH has
               reviewed it.
             </p>
-            <Link href="/company/submit">
+            <Link href={`/company/submit${orgQuery}`}>
               <Button size="sm">Submit MIS</Button>
             </Link>
           </CardBody>

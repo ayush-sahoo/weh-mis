@@ -23,7 +23,8 @@ const inputClass =
   'h-10 w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-fg ' +
   'placeholder:text-fg-subtle'
 
-export function SubmitForm({ orgId }: { orgId: string }) {
+export function SubmitForm({ orgId, orgSlug }: { orgId: string; orgSlug?: string }) {
+  const q = orgSlug ? `?org=${encodeURIComponent(orgSlug)}` : ''
   const [mode, setMode] = useState<'file' | 'brief'>('file')
   const [fileState, fileAction] = useActionState(ingestDocument, initial)
   const [briefState, briefAction] = useActionState(ingestBrief, initial)
@@ -48,10 +49,10 @@ export function SubmitForm({ orgId }: { orgId: string }) {
             </ul>
           ) : null}
           <div className="mt-5 flex justify-center gap-2">
-            <Link href={`/company/history#${state.periodId}`}>
+            <Link href={`/company/history${q}#${state.periodId}`}>
               <Button size="sm">Check the figures</Button>
             </Link>
-            <Link href="/company/history">
+            <Link href={`/company/history${q}`}>
               <Button size="sm" variant="secondary">
                 Back to history
               </Button>
