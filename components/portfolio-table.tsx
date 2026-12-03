@@ -23,7 +23,7 @@ type SortKey =
   | 'cm2_pct'
   | 'ebitda'
   | 'ebitda_pct'
-  | 'net_burn'
+  | 'burn_3m_avg'
   | 'runway_months'
 
 const FRESHNESS_TONE: Record<Freshness, 'good' | 'warn' | 'bad' | 'neutral'> = {
@@ -175,8 +175,14 @@ export function PortfolioTable({
               >
                 EBITDA
               </Th>
-              <Th align="right" onClick={() => toggleSort('net_burn')} active={sort === 'net_burn'} desc={desc}>
-                Burn
+              <Th
+                align="right"
+                onClick={() => toggleSort('burn_3m_avg')}
+                active={sort === 'burn_3m_avg'}
+                desc={desc}
+                title="Average of the last three months — the figure runway is worked out from"
+              >
+                Burn 3mo
               </Th>
               <Th align="right" onClick={() => toggleSort('runway_months')} active={sort === 'runway_months'} desc={desc}>
                 Runway
@@ -244,17 +250,19 @@ export function PortfolioTable({
                     </span>
                   )}
                 </td>
+                {/* The trailing average, not this month's burn: that is now
+                    the EBITDA column negated, and two columns carrying the
+                    same figure with opposite signs tell you nothing twice.
+                    This is also the number runway is divided by. */}
                 <td className="tnum px-3 py-2.5 text-right whitespace-nowrap">
-                  {r.net_burn === null ? (
+                  {r.burn_3m_avg === null ? (
                     '—'
-                  ) : r.net_burn <= 0 ? (
-                    // A negative burn is money made, so show the amount rather
-                    // than the word: "how much" is the question being asked.
-                    <span className="text-good" title="Cash generated this month">
-                      +{formatCurrency(-r.net_burn)}
+                  ) : r.burn_3m_avg <= 0 ? (
+                    <span className="text-good" title="Generating cash over the last three months">
+                      +{formatCurrency(-r.burn_3m_avg)}
                     </span>
                   ) : (
-                    formatCurrency(r.net_burn)
+                    formatCurrency(r.burn_3m_avg)
                   )}
                 </td>
                 <td className="tnum px-3 py-2.5 text-right whitespace-nowrap">
@@ -301,21 +309,27 @@ function Th({
   onClick,
   active,
   desc,
+  title,
 }: {
   children?: React.ReactNode
   align?: 'left' | 'right'
   onClick?: () => void
   active?: boolean
   desc?: boolean
+  title?: string
 }) {
   const base = cn(
     'px-3 py-2 text-[11px] font-medium uppercase tracking-wide whitespace-nowrap',
     align === 'right' ? 'text-right' : 'text-left',
     active ? 'text-fg' : 'text-fg-subtle',
   )
-  if (!onClick) return <th className={base}>{children}</th>
+  if (!onClick) return <th className={base} title={title}>{children}</th>
   return (
-    <th className={base} aria-sort={active ? (desc ? 'descending' : 'ascending') : 'none'}>
+    <th
+      className={base}
+      title={title}
+      aria-sort={active ? (desc ? 'descending' : 'ascending') : 'none'}
+    >
       <button
         onClick={onClick}
         className="inline-flex items-center gap-1 uppercase hover:text-fg"
