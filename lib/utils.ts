@@ -29,6 +29,32 @@ export function formatCurrency(
   return `${sign}${symbol}${abs.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
 }
 
+/**
+ * A figure that can go either way, carrying its sign on the front. Used where
+ * the direction is the point — EBITDA, or a surplus — so a reader does not have
+ * to work out which way a bare number is pointing.
+ */
+export function formatSigned(value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return '—'
+  return `${value < 0 ? '−' : '+'}${formatCurrency(Math.abs(value))}`
+}
+
+/** True when a month made money rather than spent it. Zero counts as made. */
+export function isCashPositive(netBurn: number | null | undefined): boolean {
+  if (netBurn === null || netBurn === undefined || Number.isNaN(netBurn)) return false
+  return netBurn <= 0
+}
+
+/**
+ * Burn, read the way the question is actually asked. A burn of zero or less is
+ * cash generated, and "how much" is what someone wants to know — so it shows
+ * the amount made, not a minus sign under a heading that means the opposite.
+ */
+export function formatBurn(netBurn: number | null | undefined): string {
+  if (netBurn === null || netBurn === undefined || Number.isNaN(netBurn)) return '—'
+  return isCashPositive(netBurn) ? formatSigned(-netBurn) : formatCurrency(netBurn)
+}
+
 export function formatPercent(
   value: number | null | undefined,
   opts: { decimals?: number; sign?: boolean } = {},

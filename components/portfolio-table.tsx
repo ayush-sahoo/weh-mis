@@ -8,10 +8,13 @@ import {
   BUSINESS_MODEL_LABELS,
   FRESHNESS_LABELS,
   cn,
+  formatBurn,
   formatCurrency,
   formatMonth,
   formatMonths,
   formatPercent,
+  formatSigned,
+  isCashPositive,
 } from '@/lib/utils'
 import type { Freshness, PortfolioRow } from '@/lib/metrics/types'
 
@@ -244,9 +247,7 @@ export function PortfolioTable({
                     '—'
                   ) : (
                     <span className={cn((r.ebitda ?? 0) < 0 ? 'text-bad' : 'text-good')}>
-                      {ebitdaAs === 'amount'
-                        ? `${r.ebitda! < 0 ? '−' : '+'}${formatCurrency(Math.abs(r.ebitda!))}`
-                        : formatPercent(r.ebitda_pct)}
+                      {ebitdaAs === 'amount' ? formatSigned(r.ebitda) : formatPercent(r.ebitda_pct)}
                     </span>
                   )}
                 </td>
@@ -255,14 +256,12 @@ export function PortfolioTable({
                     same figure with opposite signs tell you nothing twice.
                     This is also the number runway is divided by. */}
                 <td className="tnum px-3 py-2.5 text-right whitespace-nowrap">
-                  {r.burn_3m_avg === null ? (
-                    '—'
-                  ) : r.burn_3m_avg <= 0 ? (
+                  {isCashPositive(r.burn_3m_avg) ? (
                     <span className="text-good" title="Generating cash over the last three months">
-                      +{formatCurrency(-r.burn_3m_avg)}
+                      {formatBurn(r.burn_3m_avg)}
                     </span>
                   ) : (
-                    formatCurrency(r.burn_3m_avg)
+                    formatBurn(r.burn_3m_avg)
                   )}
                 </td>
                 <td className="tnum px-3 py-2.5 text-right whitespace-nowrap">

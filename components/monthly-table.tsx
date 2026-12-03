@@ -1,5 +1,13 @@
 import { Card, CardHeader } from '@/components/ui/card'
-import { formatCurrency, formatMonth, formatMonths, formatNumber, formatPercent } from '@/lib/utils'
+import {
+  formatBurn,
+  formatCurrency,
+  formatMonth,
+  formatMonths,
+  formatNumber,
+  formatPercent,
+  formatSigned,
+} from '@/lib/utils'
 import type { DerivedRow } from '@/lib/metrics/types'
 
 type RowSpec = {
@@ -7,12 +15,6 @@ type RowSpec = {
   get: (r: DerivedRow) => string
   emphasis?: boolean
   indent?: boolean
-}
-
-/** A figure that can go either way, carrying its sign on the front. */
-function signed(v: number | null) {
-  if (v === null) return '—'
-  return `${v < 0 ? '−' : '+'}${formatCurrency(Math.abs(v))}`
 }
 
 const ROWS: RowSpec[] = [
@@ -28,21 +30,12 @@ const ROWS: RowSpec[] = [
   { label: 'CM2 %', get: (r) => formatPercent(r.cm2_pct) },
   { label: 'Salaries', get: (r) => formatCurrency(r.salaries), indent: true },
   { label: 'Other opex', get: (r) => formatCurrency(r.other_opex), indent: true },
-  { label: 'EBITDA', get: (r) => signed(r.ebitda), emphasis: true },
+  { label: 'EBITDA', get: (r) => formatSigned(r.ebitda), emphasis: true },
   { label: 'EBITDA %', get: (r) => formatPercent(r.ebitda_pct) },
   // The trailing average rather than the month's own burn, which is now
   // the EBITDA row negated. This is also the divisor behind the runway
   // row below, so the two can be checked against the cash line.
-  {
-    label: 'Burn, 3mo avg',
-    get: (r) =>
-      r.burn_3m_avg === null
-        ? '—'
-        : r.burn_3m_avg <= 0
-          ? signed(-r.burn_3m_avg)
-          : formatCurrency(r.burn_3m_avg),
-    emphasis: true,
-  },
+  { label: 'Burn, 3mo avg', get: (r) => formatBurn(r.burn_3m_avg), emphasis: true },
   { label: 'Closing cash', get: (r) => formatCurrency(r.cash_balance) },
   { label: 'Runway', get: (r) => formatMonths(r.runway_months) },
   { label: 'Orders', get: (r) => formatNumber(r.orders) },

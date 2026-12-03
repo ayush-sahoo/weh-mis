@@ -1,0 +1,111 @@
+# CodeRabbit review configuration.
+# Schema: https://storage.googleapis.com/coderabbit_public_assets/schema.v2.json
+#
+# Requires the CodeRabbit GitHub app to be installed on this repository; this
+# file alone does nothing. See the "Review" section of the root README.
+
+language: en-GB
+
+tone_instructions: >-
+  Be direct and specific. Prefer one concrete failure scenario over general
+  advice. This is a small codebase holding real financial data for nineteen
+  companies, so correctness and authorisation matter more than style.
+
+reviews:
+  profile: assertive
+  request_changes_workflow: false
+  high_level_summary: true
+  review_status: true
+  collapse_walkthrough: false
+  sequence_diagrams: false
+  poem: false
+
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: true
+
+  path_filters:
+    - '!package-lock.json'
+    - '!public/**'
+    - '!**/*.png'
+    - '!**/*.svg'
+
+  path_instructions:
+    - path: 'lib/metrics/**'
+      instructions: >-
+        Postgres `numeric` arrives over PostgREST as a string. Every numeric
+        column read from a view must go through num() via the PORTFOLIO_NUMERIC
+        or DERIVED_NUMERIC lists. A column added to a row type but missing from
+        its list sorts lexicographically and silently misorders the portfolio
+        table. Flag any new field on PortfolioRow or DerivedRow that is not in
+        the matching list. Also flag `value || fallback` on a metric, which
+        turns a legitimate zero into a missing value.
+
+    - path: 'supabase/migrations/**'
+      instructions: >-
+        CREATE OR REPLACE VIEW can only append columns: a new column must be
+        last in the select list or the replace is rejected. Analytics views
+        must keep security_invoker = true, because a Postgres view otherwise
+        runs as its owner and bypasses row-level security, exposing the whole
+        portfolio to any founder. RLS predicates must stay SECURITY DEFINER
+        functions, since a policy on a table that selects from that same table
+        recurses. Derived metrics (CM1, CM2, burn, runway, growth, margins)
+        belong in views and must never be stored in a column. Flag any
+        coalesce of a missing cost input to zero inside a figure that is then
+        presented as fact: that is exactly how burn came to report a loss-making
+        company as generating cash.
+
+    - path: 'app/actions/**'
+      instructions: >-
+        Server actions run as the signed-in user and there is deliberately no
+        service-role key in this project. Every action must re-check the
+        caller's role server-side rather than trusting anything from the client,
+        and must not widen what row-level security already allows. Approving a
+        reporting period is a WEH-only action enforced by a database trigger as
+        well; do not add a path that bypasses it.
+
+    - path: 'lib/extraction/**'
+      instructions: >-
+        Model output is untrusted until validated with Zod and reviewed by a
+        human. Nothing here may write a metric straight to an approved period.
+        Currency figures must be normalised to absolute rupees: a sheet headed
+        "₹ in Lakhs" read naively is wrong by a factor of 100,000, so flag any
+        change that drops the detected_unit_scale signal or the per-metric
+        source quote and confidence. Never let an extraction infer a derived
+        metric.
+
+    - path: 'app/**/*.tsx'
+      instructions: >-
+        This repository runs Next.js 16 App Router, whose APIs differ from
+        older versions. Page components take PageProps<'/route'> and must await
+        searchParams and params. Check claims about Next.js behaviour against
+        node_modules/next/dist/docs/ rather than general knowledge.
+
+    - path: '**/*.{ts,tsx}'
+      instructions: >-
+        Money is formatted through lib/utils (lakh and crore, Indian
+        convention) — flag hand-rolled currency formatting. A missing figure
+        must render as an em dash, never as zero, because "did not report" and
+        "reported nothing" mean different things to an investor. Sign
+        conventions: costs are positive, a non-positive burn means cash was
+        generated and is shown as a positive surplus.
+
+  tools:
+    eslint:
+      enabled: true
+    gitleaks:
+      enabled: true
+    actionlint:
+      enabled: true
+    markdownlint:
+      enabled: true
+    github-checks:
+      enabled: true
+    # Off deliberately: the migrations are lowercase-SQL by house style and
+    # sqlfluff without a tuned config reports that as hundreds of findings.
+    sqlfluff:
+      enabled: false
+
+chat:
+  auto_reply: true

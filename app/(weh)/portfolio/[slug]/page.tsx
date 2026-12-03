@@ -16,11 +16,13 @@ import { MonthlyTable } from '@/components/monthly-table'
 import { ModelMetrics } from '@/components/model-metrics'
 import {
   BUSINESS_MODEL_LABELS,
+  formatBurn,
   formatCurrency,
   formatMonth,
   formatMonths,
   formatNumber,
   formatPercent,
+  isCashPositive,
 } from '@/lib/utils'
 import { toDerivedRow } from '@/lib/metrics/types'
 
@@ -117,14 +119,10 @@ export default async function CompanyPage(props: PageProps<'/portfolio/[slug]'>)
               tone={latest.cm2_pct !== null && latest.cm2_pct < 0 ? 'bad' : undefined}
             />
             <StatTile
-              label={latest.net_burn !== null && latest.net_burn <= 0 ? 'Cash generated' : 'Net burn'}
-              value={
-                latest.net_burn !== null && latest.net_burn <= 0
-                  ? `+${formatCurrency(-latest.net_burn)}`
-                  : formatCurrency(latest.net_burn)
-              }
+              label={isCashPositive(latest.net_burn) ? 'Cash generated' : 'Net burn'}
+              value={formatBurn(latest.net_burn)}
               foot="This month"
-              tone={latest.net_burn !== null && latest.net_burn <= 0 ? 'good' : undefined}
+              tone={isCashPositive(latest.net_burn) ? 'good' : undefined}
             />
             <StatTile
               label="Runway"

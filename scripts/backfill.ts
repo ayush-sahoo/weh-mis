@@ -151,21 +151,6 @@ function sheetRows(file: string, sheet: string): unknown[][] {
   }) as unknown[][]
 }
 
-/** One sheet to CSV. Sending the whole workbook buries the P&L in noise. */
-function sheetCsv(file: string, sheet: string): string {
-  const wb = XLSX.readFile(file, { cellDates: true })
-  // Several of these workbooks have sheet names with stray case or trailing
-  // spaces, so match loosely rather than making the caller guess exactly.
-  const norm = (s: string) => s.trim().toLowerCase()
-  const name = wb.SheetNames.find((n) => norm(n) === norm(sheet))
-  const ws = name ? wb.Sheets[name] : undefined
-  if (!ws) {
-    throw new Error(`no sheet "${sheet}" — has ${wb.SheetNames.join(' | ')}`)
-  }
-  const csv = XLSX.utils.sheet_to_csv(ws, { blankrows: false, skipHidden: true })
-  return csv.length > 160_000 ? `${csv.slice(0, 160_000)}\n…[truncated]` : csv
-}
-
 async function extract() {
   const defs = await definitions()
   const provider = new DeepSeekProvider()
