@@ -30,12 +30,17 @@ const ROWS: RowSpec[] = [
   { label: 'Other opex', get: (r) => formatCurrency(r.other_opex), indent: true },
   { label: 'EBITDA', get: (r) => signed(r.ebitda), emphasis: true },
   { label: 'EBITDA %', get: (r) => formatPercent(r.ebitda_pct) },
-  // Negated, because a month that made money should read as money made
-  // rather than as a minus sign under a heading called "burn".
+  // The trailing average rather than the month's own burn, which is now
+  // the EBITDA row negated. This is also the divisor behind the runway
+  // row below, so the two can be checked against the cash line.
   {
-    label: 'Net burn',
+    label: 'Burn, 3mo avg',
     get: (r) =>
-      r.net_burn === null ? '—' : r.net_burn <= 0 ? signed(-r.net_burn) : formatCurrency(r.net_burn),
+      r.burn_3m_avg === null
+        ? '—'
+        : r.burn_3m_avg <= 0
+          ? signed(-r.burn_3m_avg)
+          : formatCurrency(r.burn_3m_avg),
     emphasis: true,
   },
   { label: 'Closing cash', get: (r) => formatCurrency(r.cash_balance) },
