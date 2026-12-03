@@ -131,12 +131,13 @@ export default async function CompanyDashboard(props: PageProps<'/company'>) {
               tone={latest.cm2_pct !== null && latest.cm2_pct < 0 ? 'bad' : undefined}
             />
             <StatTile
-              label="Net burn"
+              label={latest.net_burn !== null && latest.net_burn <= 0 ? 'Cash generated' : 'Net burn'}
               value={
                 latest.net_burn !== null && latest.net_burn <= 0
-                  ? 'Profitable'
+                  ? `+${formatCurrency(-latest.net_burn)}`
                   : formatCurrency(latest.net_burn)
               }
+              tone={latest.net_burn !== null && latest.net_burn <= 0 ? 'good' : undefined}
             />
             <StatTile
               label="Runway"

@@ -15,7 +15,16 @@ import {
 } from '@/lib/utils'
 import type { Freshness, PortfolioRow } from '@/lib/metrics/types'
 
-type SortKey = 'name' | 'revenue_net' | 'revenue_mom' | 'cm1_pct' | 'cm2_pct' | 'net_burn' | 'runway_months'
+type SortKey =
+  | 'name'
+  | 'revenue_net'
+  | 'revenue_mom'
+  | 'cm1_pct'
+  | 'cm2_pct'
+  | 'ebitda'
+  | 'ebitda_pct'
+  | 'net_burn'
+  | 'runway_months'
 
 const FRESHNESS_TONE: Record<Freshness, 'good' | 'warn' | 'bad' | 'neutral'> = {
   current: 'good',
@@ -37,6 +46,9 @@ export function PortfolioTable({
   const [showExited, setShowExited] = useState(false)
   const [sort, setSort] = useState<SortKey>('revenue_net')
   const [desc, setDesc] = useState(true)
+  // EBITDA reads two ways: the rupee figure for size, the margin for quality.
+  // Neither is the obvious default, so the column carries both behind a toggle.
+  const [ebitdaAs, setEbitdaAs] = useState<'amount' | 'percent'>('amount')
 
   const visible = useMemo(() => {
     const filtered = rows.filter(
@@ -96,13 +108,43 @@ export function PortfolioTable({
           />
           Include exited
         </label>
-        <span className="ml-auto text-xs text-fg-subtle">
-          {visible.length} of {rows.length}
-        </span>
+        <div className="ml-auto flex items-center gap-2">
+          <div
+            className="flex items-center gap-1 rounded-md border border-border bg-surface p-0.5"
+            role="group"
+            aria-label="Show EBITDA as"
+          >
+            <span className="px-1.5 text-[11px] text-fg-subtle">EBITDA</span>
+            {(['amount', 'percent'] as const).map((mode) => (
+              <button
+                key={mode}
+                onClick={() => {
+                  setEbitdaAs(mode)
+                  // Keep the column you are reading as the one you sorted by.
+                  if (sort === 'ebitda' || sort === 'ebitda_pct') {
+                    setSort(mode === 'amount' ? 'ebitda' : 'ebitda_pct')
+                  }
+                }}
+                aria-pressed={ebitdaAs === mode}
+                className={cn(
+                  'rounded px-2 py-1 text-[12px] transition-colors',
+                  ebitdaAs === mode
+                    ? 'bg-accent-soft font-medium text-accent-strong'
+                    : 'text-fg-muted hover:text-fg',
+                )}
+              >
+                {mode === 'amount' ? '₹' : '%'}
+              </button>
+            ))}
+          </div>
+          <span className="text-xs text-fg-subtle">
+            {visible.length} of {rows.length}
+          </span>
+        </div>
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-        <table className="w-full min-w-[920px] text-sm">
+        <table className="w-full min-w-[1040px] text-sm">
           <caption className="sr-only">
             Portfolio companies with latest approved monthly metrics
           </caption>
@@ -124,6 +166,14 @@ export function PortfolioTable({
               </Th>
               <Th align="right" onClick={() => toggleSort('cm2_pct')} active={sort === 'cm2_pct'} desc={desc}>
                 CM2
+              </Th>
+              <Th
+                align="right"
+                onClick={() => toggleSort(ebitdaAs === 'amount' ? 'ebitda' : 'ebitda_pct')}
+                active={sort === 'ebitda' || sort === 'ebitda_pct'}
+                desc={desc}
+              >
+                EBITDA
               </Th>
               <Th align="right" onClick={() => toggleSort('net_burn')} active={sort === 'net_burn'} desc={desc}>
                 Burn
@@ -184,10 +234,25 @@ export function PortfolioTable({
                   </span>
                 </td>
                 <td className="tnum px-3 py-2.5 text-right whitespace-nowrap">
+                  {(ebitdaAs === 'amount' ? r.ebitda : r.ebitda_pct) === null ? (
+                    '—'
+                  ) : (
+                    <span className={cn((r.ebitda ?? 0) < 0 ? 'text-bad' : 'text-good')}>
+                      {ebitdaAs === 'amount'
+                        ? `${r.ebitda! < 0 ? '−' : '+'}${formatCurrency(Math.abs(r.ebitda!))}`
+                        : formatPercent(r.ebitda_pct)}
+                    </span>
+                  )}
+                </td>
+                <td className="tnum px-3 py-2.5 text-right whitespace-nowrap">
                   {r.net_burn === null ? (
                     '—'
                   ) : r.net_burn <= 0 ? (
-                    <span className="text-good">Profitable</span>
+                    // A negative burn is money made, so show the amount rather
+                    // than the word: "how much" is the question being asked.
+                    <span className="text-good" title="Cash generated this month">
+                      +{formatCurrency(-r.net_burn)}
+                    </span>
                   ) : (
                     formatCurrency(r.net_burn)
                   )}

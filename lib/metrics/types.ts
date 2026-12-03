@@ -39,11 +39,15 @@ export type PortfolioRow = {
   orders: number | null
   months_stale: number | null
   reporting_freshness: Freshness
+  /** The founder's own EBITDA figure, not revenue less the cost lines. */
+  ebitda: number | null
+  ebitda_pct: number | null
 }
 
 const PORTFOLIO_NUMERIC = [
   'revenue_net', 'revenue_mom', 'revenue_yoy', 'cm1', 'cm2', 'cm1_pct', 'cm2_pct',
   'gross_margin_pct', 'net_burn', 'burn_3m_avg', 'runway_months', 'cash_balance',
+  'ebitda', 'ebitda_pct',
   'headcount', 'orders', 'months_stale',
 ] as const
 
