@@ -6,50 +6,6 @@ import { getSessionUser, isWeh } from '@/lib/auth'
 
 export type ReviewState = { error?: string; ok?: boolean }
 
-/** Save a reviewer's correction. Clears the model's provenance for that cell. */
-export async function saveMetric(
-  _prev: ReviewState,
-  formData: FormData,
-): Promise<ReviewState> {
-  const user = await getSessionUser()
-  if (!user) return { error: 'Your session expired.' }
-
-  const periodId = String(formData.get('period_id') ?? '')
-  const key = String(formData.get('metric_key') ?? '')
-  const raw = String(formData.get('value') ?? '').trim()
-
-  if (!periodId || !key) return { error: 'Missing field.' }
-
-  const supabase = await createClient()
-
-  if (raw === '') {
-    await supabase.from('mis_metrics').delete().eq('period_id', periodId).eq('metric_key', key)
-    revalidatePath(`/portfolio/review/${periodId}`)
-    return { ok: true }
-  }
-
-  const value = Number(raw.replace(/[, ₹]/g, ''))
-  if (!Number.isFinite(value)) return { error: 'That is not a number.' }
-
-  const { error } = await supabase.from('mis_metrics').upsert(
-    {
-      period_id: periodId,
-      metric_key: key,
-      value,
-      // A human typed this, so model confidence and provenance no longer apply.
-      confidence: null,
-      source_page: null,
-      source_quote: null,
-      is_flagged: false,
-      edited_by: user.id,
-    },
-    { onConflict: 'period_id,metric_key' },
-  )
-
-  if (error) return { error: error.message }
-  return { ok: true }
-}
-
 /**
  * Save every edited figure in one pass. Values the reviewer touched lose the
  * model's confidence and provenance, because a human now owns them.

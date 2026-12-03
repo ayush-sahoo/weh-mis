@@ -14,7 +14,7 @@ const NAV: NavItem[] = [
   { href: '/portfolio/review', label: 'Review' },
   { href: '/portfolio/reporting', label: 'Reporting' },
   { href: '/portfolio/help', label: 'Requests' },
-  { href: '/portfolio/companies', label: 'Companies' },
+  { href: '/portfolio/companies', label: 'Companies & access' },
 ]
 
 export default async function WehLayout({ children }: LayoutProps<'/'>) {

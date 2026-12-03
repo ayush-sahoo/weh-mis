@@ -2,7 +2,7 @@
 
 import { useActionState } from 'react'
 import { useFormStatus } from 'react-dom'
-import { approvePeriod, saveMetrics, type ReviewState } from '@/app/actions/review'
+import { approvePeriod, reopenPeriod, saveMetrics, type ReviewState } from '@/app/actions/review'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { cn, formatCurrency } from '@/lib/utils'
@@ -31,6 +31,15 @@ function SaveButton() {
   )
 }
 
+function ReopenButton() {
+  const { pending } = useFormStatus()
+  return (
+    <Button type="submit" variant="secondary" size="sm" disabled={pending}>
+      {pending ? 'Reopening…' : 'Reopen this month'}
+    </Button>
+  )
+}
+
 function ApproveButton({ disabled }: { disabled: boolean }) {
   const { pending } = useFormStatus()
   return (
@@ -53,6 +62,7 @@ export function ReviewEditor({
 }) {
   const [saveState, saveAction] = useActionState(saveMetrics, initial)
   const [approveState, approveAction] = useActionState(approvePeriod, initial)
+  const [reopenState, reopenAction] = useActionState(reopenPeriod, initial)
 
   const lowConfidence = metrics.filter(
     (m) => m.confidence !== null && m.confidence < 0.7 && m.value !== null,
@@ -204,8 +214,27 @@ export function ReviewEditor({
           </div>
         </form>
       ) : alreadyApproved ? (
-        <p className="rounded-lg border border-border bg-surface px-3 py-2.5 text-xs text-good">
-          Approved and counted in portfolio analytics.
+        <form
+          action={reopenAction}
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2.5"
+        >
+          <input type="hidden" name="period_id" value={periodId} />
+          <p className="text-xs text-good">
+            Approved and counted in portfolio analytics.
+          </p>
+          <p className="basis-full text-[11px] text-fg-subtle">
+            Reopening pulls this month back out of the analytics until it is approved
+            again. The figures are kept — use it when a company restates something.
+          </p>
+          <div className="ml-auto">
+            <ReopenButton />
+          </div>
+        </form>
+      ) : null}
+
+      {reopenState.error ? (
+        <p role="alert" className="rounded-md bg-bad-soft px-3 py-2 text-xs text-bad">
+          {reopenState.error}
         </p>
       ) : null}
     </div>
