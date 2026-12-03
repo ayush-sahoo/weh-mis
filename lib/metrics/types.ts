@@ -88,6 +88,9 @@ export type DerivedRow = {
   burn_3m_avg: number | null
   revenue_mom: number | null
   revenue_yoy: number | null
+  /** The founder's own EBITDA figure, not revenue less the cost lines. */
+  ebitda: number | null
+  ebitda_pct: number | null
 }
 
 const DERIVED_NUMERIC = [
@@ -96,6 +99,7 @@ const DERIVED_NUMERIC = [
   'other_opex', 'cash_balance', 'headcount', 'orders', 'cm1', 'cm2',
   'gross_margin', 'total_cost', 'net_burn', 'aov', 'cm1_pct', 'cm2_pct',
   'gross_margin_pct', 'runway_months', 'burn_3m_avg', 'revenue_mom', 'revenue_yoy',
+  'ebitda', 'ebitda_pct',
 ] as const
 
 export function toDerivedRow(raw: Record<string, unknown>): DerivedRow {

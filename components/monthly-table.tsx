@@ -9,6 +9,12 @@ type RowSpec = {
   indent?: boolean
 }
 
+/** A figure that can go either way, carrying its sign on the front. */
+function signed(v: number | null) {
+  if (v === null) return '—'
+  return `${v < 0 ? '−' : '+'}${formatCurrency(Math.abs(v))}`
+}
+
 const ROWS: RowSpec[] = [
   { label: 'Net revenue', get: (r) => formatCurrency(r.revenue_net), emphasis: true },
   { label: 'COGS', get: (r) => formatCurrency(r.cogs), indent: true },
@@ -22,7 +28,16 @@ const ROWS: RowSpec[] = [
   { label: 'CM2 %', get: (r) => formatPercent(r.cm2_pct) },
   { label: 'Salaries', get: (r) => formatCurrency(r.salaries), indent: true },
   { label: 'Other opex', get: (r) => formatCurrency(r.other_opex), indent: true },
-  { label: 'Net burn', get: (r) => formatCurrency(r.net_burn), emphasis: true },
+  { label: 'EBITDA', get: (r) => signed(r.ebitda), emphasis: true },
+  { label: 'EBITDA %', get: (r) => formatPercent(r.ebitda_pct) },
+  // Negated, because a month that made money should read as money made
+  // rather than as a minus sign under a heading called "burn".
+  {
+    label: 'Net burn',
+    get: (r) =>
+      r.net_burn === null ? '—' : r.net_burn <= 0 ? signed(-r.net_burn) : formatCurrency(r.net_burn),
+    emphasis: true,
+  },
   { label: 'Closing cash', get: (r) => formatCurrency(r.cash_balance) },
   { label: 'Runway', get: (r) => formatMonths(r.runway_months) },
   { label: 'Orders', get: (r) => formatNumber(r.orders) },
