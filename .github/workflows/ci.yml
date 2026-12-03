@@ -1,8 +1,14 @@
 name: CI
 
+# A branch with an open PR would otherwise run twice per commit, once for each
+# event. Pushes are therefore watched only on the branches that get committed
+# to directly; everything else is covered by the pull_request trigger.
+# `main` is listed so this keeps working if the default branch is ever moved.
 on:
   push:
-    branches: ['**']
+    branches:
+      - claude/affectionate-archimedes-9l00s2
+      - main
   pull_request:
 
 # A newer push to the same branch makes the running job pointless.
