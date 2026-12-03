@@ -7,8 +7,10 @@ export const instant = false
 
 import { Shell, type NavItem } from '@/components/shell'
 
+const PORTFOLIO = { href: '/portfolio', label: 'Portfolio' }
+const NEWS = { href: '/portfolio/news', label: 'Portfolio News' }
+
 const NAV: NavItem[] = [
-  { href: '/portfolio', label: 'Portfolio' },
   { href: '/portfolio/compare', label: 'Compare' },
   { href: '/portfolio/bulk', label: 'Bulk upload' },
   { href: '/portfolio/review', label: 'Review' },
@@ -19,8 +21,9 @@ const NAV: NavItem[] = [
 
 export default async function WehLayout({ children }: LayoutProps<'/'>) {
   const user = await requireWeh()
+  const nav = user.role === 'weh_admin' ? [PORTFOLIO, NEWS, ...NAV] : [PORTFOLIO, ...NAV]
   return (
-    <Shell user={user} nav={NAV} navRoots={['/portfolio']} scopeLabel="Portfolio MIS">
+    <Shell user={user} nav={nav} navRoots={['/portfolio']} scopeLabel="Portfolio MIS">
       {children}
     </Shell>
   )

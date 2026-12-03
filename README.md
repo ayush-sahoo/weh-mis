@@ -85,6 +85,7 @@ npm run dev
 | `APOLLO_WEBHOOK_SECRET` | contact lookup | Apollo delivers phone numbers out of band; the webhook verifies this. |
 | `APOLLO_MONTHLY_CREDIT_CAP` | contact lookup | Refuses lookups past the cap rather than spending silently. |
 | `NEXT_PUBLIC_APP_URL` | email deep links | |
+| `PORTFOLIO_NEWS_FEED_URL` | portfolio news | Optional. Overrides where the news archive is fetched from. |
 
 Extraction, email and enrichment each degrade on their own: the portal runs
 without any of them, it just says so in the UI instead of pretending.
@@ -102,6 +103,14 @@ npm run build
 ```bash
 npm run lint
 ```
+
+```bash
+npm run typecheck
+```
+
+`npm run typecheck` runs `next typegen` before `tsc`, because
+`PageProps<'/route'>` resolves against a generated route manifest under `.next`
+which is not committed — a bare `tsc --noEmit` fails on a fresh clone.
 
 `npm test` is Vitest over the pure logic in `lib/` — formatting, numeric
 coercion and the extraction schema. The view arithmetic is tested separately
@@ -158,6 +167,7 @@ sends WEH to `/portfolio`, founders to `/company`.
 | `/portfolio/reporting` | Who has not filed, with a reminder |
 | `/portfolio/help` | Founder asks, and contact lookup |
 | `/portfolio/companies` | Companies and users; invite a founder |
+| `/portfolio/news` | Press coverage of the portfolio — see [Portfolio news](#portfolio-news) |
 
 ### Founder
 
@@ -198,7 +208,7 @@ with a note and decides what to pass on.
 |---|---|---|
 | Formatting, coercion, extraction schema | `lib/**/*.test.ts` | `npm test` |
 | View arithmetic — burn, margins, runway, growth | `supabase/tests/derived_metrics.test.sql` | `psql -f` |
-| Types | — | `npx tsc --noEmit`, in CI |
+| Types | — | `npm run typecheck`, in CI |
 | Rendering and the real flows | — | Playwright against the deployed app |
 
 Two tests are worth understanding because they guard failures that look like
@@ -221,6 +231,24 @@ anything needing a browser or a live session. RLS is verified by signing in as a
 seeded founder and confirming another company's data is unreachable by URL and
 by API; that is a manual step, and it is the one most worth repeating after any
 policy change.
+
+---
+
+## Portfolio news
+
+`/portfolio/news` shows press coverage of the portfolio. The archive is a JSON
+file, `data/portfolio-news/articles.json`, published on the
+`codex/portfolio-news-feed` branch — so adding a story is a content change on
+that branch and needs no deployment. The app re-fetches every 15 minutes and
+falls back to the copy bundled at build time if the published file cannot be
+read, which means the page never fails because a raw file was briefly
+unavailable. `PORTFOLIO_NEWS_FEED_URL` overrides the source.
+
+Each entry carries the publisher's publication date (`YYYY-MM-DD`), an `https`
+article URL, the publisher, the portfolio entities it concerns, and a short
+summary; URLs must be unique, which is enforced by a Zod schema on read rather
+than trusted. One entry per story, prior entries preserved, public information
+only.
 
 ---
 
