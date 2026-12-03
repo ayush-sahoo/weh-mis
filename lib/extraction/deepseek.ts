@@ -1,10 +1,18 @@
 import { z } from 'zod'
 import {
   buildExtractionSchema,
+  buildHistorySchema,
+  buildHistorySystemPrompt,
   buildSystemPrompt,
   type ExtractionResult,
+  type HistoryResult,
 } from './schema'
-import type { ExtractionInput, ExtractionOutcome, ExtractionProvider } from './provider'
+import type {
+  ExtractionInput,
+  ExtractionOutcome,
+  ExtractionProvider,
+  HistoryOutcome,
+} from './provider'
 
 const BASE_URL = 'https://api.deepseek.com'
 
@@ -218,6 +226,128 @@ export class DeepSeekProvider implements ExtractionProvider {
         (outputTokens / 1_000_000) * OUTPUT_PER_MTOK +
         parsePages * PARSE_PER_PAGE,
       notes,
+    }
+  }
+
+  /**
+   * Every month the document carries, for backfilling history. Text only:
+   * a years-wide grid is a spreadsheet, and routing it through the Files API
+   * would pay per page to re-discover a table we can already read exactly.
+   */
+  async extractHistory(input: ExtractionInput): Promise<HistoryOutcome> {
+    if (input.kind === 'pdf') {
+      throw new Error('History extraction expects a spreadsheet, not a PDF.')
+    }
+
+    const inputDefs = input.definitions.filter((d) => !d.is_derived)
+    const zodSchema = buildHistorySchema(inputDefs.map((d) => d.key))
+    const jsonSchema = z.toJSONSchema(zodSchema, { target: 'draft-7' }) as Record<
+      string,
+      unknown
+    >
+
+    const instruction =
+      `Extract every month of MIS history from "${input.fileName}" following the rules ` +
+      `in your instructions, and return it by calling ${TOOL_NAME}. Find the unit-scale ` +
+      `note (for example "₹ in Lakhs") before reading any figure, and skip any ` +
+      `total, budget or quarter column.`
+
+    const { json, inputTokens, outputTokens } = await this.callTool({
+      system: buildHistorySystemPrompt(inputDefs, input.companyName, input.businessModel),
+      user: `<document name="${input.fileName}">\n${input.text ?? ''}\n</document>\n\n${instruction}`,
+      jsonSchema,
+      description: 'Return the extracted monthly MIS history.',
+      maxTokens: 32000,
+    })
+
+    const validated = zodSchema.safeParse(json)
+    if (!validated.success) {
+      const first = validated.error.issues[0]
+      throw new Error(
+        `DeepSeek returned history in an unexpected shape (${first?.path.join('.') || 'root'}: ${
+          first?.message ?? 'invalid'
+        }).`,
+      )
+    }
+
+    return {
+      result: validated.data as HistoryResult,
+      model: DEEPSEEK_MODEL,
+      inputTokens,
+      outputTokens,
+      costUsd:
+        (inputTokens / 1_000_000) * INPUT_PER_MTOK +
+        (outputTokens / 1_000_000) * OUTPUT_PER_MTOK,
+      notes: [],
+    }
+  }
+
+  /** One strict tool call, parsed and returned as unvalidated JSON. */
+  private async callTool(opts: {
+    system: string
+    user: unknown
+    jsonSchema: Record<string, unknown>
+    description: string
+    maxTokens: number
+  }): Promise<{ json: unknown; inputTokens: number; outputTokens: number }> {
+    const res = await fetch(`${BASE_URL}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${this.key()}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: DEEPSEEK_MODEL,
+        messages: [
+          { role: 'system', content: opts.system },
+          { role: 'user', content: opts.user },
+        ],
+        tools: [
+          {
+            type: 'function',
+            function: {
+              name: TOOL_NAME,
+              description: opts.description,
+              strict: true,
+              parameters: opts.jsonSchema,
+            },
+          },
+        ],
+        tool_choice: { type: 'function', function: { name: TOOL_NAME } },
+        max_tokens: opts.maxTokens,
+        temperature: 0,
+      }),
+    })
+
+    const payload = (await res.json().catch(() => null)) as ChatResponse | null
+    if (!res.ok) {
+      throw new Error(
+        `DeepSeek returned ${res.status}: ${payload?.error?.message ?? 'unknown error'}`,
+      )
+    }
+
+    const choice = payload?.choices?.[0]
+    const call = choice?.message?.tool_calls?.find((c) => c.function?.name === TOOL_NAME)
+    const rawJson = call?.function?.arguments ?? choice?.message?.content ?? ''
+
+    if (!rawJson.trim()) throw new Error('DeepSeek returned an empty response.')
+    if (choice?.finish_reason === 'length') {
+      throw new Error(
+        'DeepSeek hit the output limit before finishing. Narrow the sheet or the month range.',
+      )
+    }
+
+    let json: unknown
+    try {
+      json = JSON.parse(stripFence(rawJson))
+    } catch {
+      throw new Error('DeepSeek returned output that was not valid JSON.')
+    }
+
+    return {
+      json,
+      inputTokens: payload?.usage?.prompt_tokens ?? 0,
+      outputTokens: payload?.usage?.completion_tokens ?? 0,
     }
   }
 }
