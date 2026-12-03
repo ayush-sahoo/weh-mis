@@ -78,7 +78,7 @@ export default async function ReviewQueuePage() {
                     <td className="px-3 py-2.5 text-right">
                       <Link
                         href={`/portfolio/review/${p.id}`}
-                        className="text-xs font-medium text-accent hover:underline"
+                        className="text-xs font-medium text-accent-strong hover:underline"
                       >
                         Review →
                       </Link>

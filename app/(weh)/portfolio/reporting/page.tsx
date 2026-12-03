@@ -68,7 +68,7 @@ export default async function ReportingPage() {
                   <td className="px-3 py-2.5">
                     <Link
                       href={`/portfolio/${r.slug}`}
-                      className="font-medium hover:text-accent hover:underline"
+                      className="font-medium hover:text-accent-strong hover:underline"
                     >
                       {r.name}
                     </Link>
@@ -97,7 +97,7 @@ export default async function ReportingPage() {
                 const org = Array.isArray(p.organizations) ? p.organizations[0] : p.organizations
                 return (
                   <li key={p.id}>
-                    <Link href={`/portfolio/review/${p.id}`} className="hover:text-accent">
+                    <Link href={`/portfolio/review/${p.id}`} className="hover:text-accent-strong">
                       {org?.name ?? '—'} · {formatMonth(p.period_month)} →
                     </Link>
                   </li>

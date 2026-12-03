@@ -24,12 +24,12 @@ export default async function LoginPage(props: PageProps<'/login'>) {
       <div className="w-full max-w-sm">
         <div className="mb-8">
           <div className="mb-5 flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-accent text-[13px] font-bold text-accent-fg">
+            <div className="display flex h-8 w-8 items-center justify-center rounded-md bg-accent text-[15px] text-accent-fg">
               W
             </div>
-            <span className="text-sm font-semibold tracking-tight">WEH Ventures</span>
+            <span className="display text-[15px]">WEH Ventures</span>
           </div>
-          <h1 className="text-xl font-semibold tracking-tight">Portfolio MIS</h1>
+          <h1 className="display text-2xl">Portfolio MIS</h1>
           <p className="mt-1.5 text-sm text-fg-muted">
             Founders submit monthly reporting here. The WEH team sees portfolio analytics.
             One sign-in for both.

@@ -123,7 +123,7 @@ export default async function HelpRequestPage(
                           href={req.target_linkedin_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-accent hover:underline"
+                          className="text-accent-strong hover:underline"
                         >
                           {req.target_linkedin_url}
                         </a>

@@ -79,7 +79,7 @@ export function PortfolioTable({
               className={cn(
                 'rounded px-2 py-1 text-[12px] transition-colors',
                 model === m
-                  ? 'bg-accent-soft font-medium text-accent'
+                  ? 'bg-accent-soft font-medium text-accent-strong'
                   : 'text-fg-muted hover:text-fg',
               )}
             >
@@ -143,7 +143,7 @@ export function PortfolioTable({
                 <td className="px-3 py-2.5">
                   <Link
                     href={`/portfolio/${r.slug}`}
-                    className="font-medium text-fg hover:text-accent hover:underline"
+                    className="font-medium text-fg hover:text-accent-strong hover:underline"
                   >
                     {r.name}
                   </Link>

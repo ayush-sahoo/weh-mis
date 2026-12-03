@@ -103,7 +103,7 @@ export default async function ReviewPeriodPage(
                 href={docUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="text-xs font-medium text-accent underline-offset-2 hover:underline"
+                className="text-xs font-medium text-accent-strong underline-offset-2 hover:underline"
               >
                 Open source document ↗
               </a>

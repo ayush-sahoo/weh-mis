@@ -71,7 +71,7 @@ export function HelpRequestForm({ orgId }: { orgId: string }) {
                   className={cn(
                     'rounded-md border px-2.5 py-2 text-left text-[13px] transition-colors',
                     type === t.value
-                      ? 'border-accent bg-accent-soft font-medium text-accent'
+                      ? 'border-accent bg-accent-soft font-medium text-accent-strong'
                       : 'border-border text-fg-muted hover:border-border-strong hover:text-fg',
                   )}
                 >

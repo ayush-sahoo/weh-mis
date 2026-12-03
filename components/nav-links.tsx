@@ -24,7 +24,7 @@ export function NavLinks({ items, roots }: { items: NavItem[]; roots: string[] }
             className={cn(
               'rounded-md px-2.5 py-1.5 text-[13px] whitespace-nowrap transition-colors',
               active
-                ? 'bg-accent-soft font-medium text-accent'
+                ? 'bg-accent-soft font-medium text-accent-strong'
                 : 'text-fg-muted hover:bg-surface-2 hover:text-fg',
             )}
           >

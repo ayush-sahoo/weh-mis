@@ -32,10 +32,10 @@ export function Shell({
       <header className="sticky top-0 z-20 border-b border-border bg-surface/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-4 px-4 sm:px-6">
           <Link href="/" className="flex shrink-0 items-center gap-2.5">
-            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-accent text-xs font-bold text-accent-fg">
+            <div className="display flex h-7 w-7 items-center justify-center rounded-md bg-accent text-[13px] text-accent-fg">
               W
             </div>
-            <span className="hidden text-sm font-semibold tracking-tight sm:inline">
+            <span className="display hidden text-[15px] sm:inline">
               WEH Ventures
             </span>
           </Link>
@@ -81,7 +81,7 @@ export function PageHeader({
   return (
     <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
+        <h1 className="display text-xl">{title}</h1>
         {subtitle ? <p className="mt-1 text-sm text-fg-muted">{subtitle}</p> : null}
       </div>
       {action}

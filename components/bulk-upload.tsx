@@ -283,7 +283,7 @@ export function BulkUpload({ orgs }: { orgs: OrgOption[] }) {
                       {r.periodId ? (
                         <Link
                           href={`/portfolio/review/${r.periodId}`}
-                          className="mt-1 inline-block text-[11px] font-medium text-accent hover:underline"
+                          className="mt-1 inline-block text-[11px] font-medium text-accent-strong hover:underline"
                         >
                           Check the figures →
                         </Link>

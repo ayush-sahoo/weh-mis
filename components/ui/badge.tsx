@@ -8,7 +8,7 @@ const tones: Record<Tone, string> = {
   good: 'bg-good-soft text-good border-transparent',
   warn: 'bg-warn-soft text-warn border-transparent',
   bad: 'bg-bad-soft text-bad border-transparent',
-  accent: 'bg-accent-soft text-accent border-transparent',
+  accent: 'bg-accent-soft text-accent-strong border-transparent',
 }
 
 export function Badge({

@@ -27,7 +27,7 @@ export function Button({
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors',
+        'inline-flex items-center justify-center gap-2 rounded-full font-medium transition-colors',
         'disabled:cursor-not-allowed whitespace-nowrap',
         variants[variant],
         sizes[size],

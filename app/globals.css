@@ -1,23 +1,38 @@
 @import "tailwindcss";
 
+/*
+ * Theme taken from wehventures.com: a warm off-white page (#FFFDFC) rather than
+ * pure white, near-black text, #1B1B1B/#252525 dark sections, and the brand
+ * orange sampled off the site's hand-marker artwork (#F66630).
+ *
+ * The orange only reaches 3.02:1 on that off-white, so it is split in two:
+ *   --accent        the brand colour, for fills, marks and dark-mode text
+ *   --accent-strong a darkened cousin (5.11:1) for links and small accent text
+ * Black sits on orange fills (5.63:1) rather than white (3.06:1), which also
+ * matches the site's high-contrast black-on-warm feel.
+ */
+
 :root {
-  --bg: #fbfbfc;
+  --bg: #fffdfc;
   --surface: #ffffff;
-  --surface-2: #f5f6f8;
-  --border: #e3e5ea;
-  --border-strong: #cfd3db;
-  --fg: #16181d;
-  --fg-muted: #5c6270;
-  --fg-subtle: #8b91a0;
+  --surface-2: #f6f6f6;
+  --border: #e8e4e1;
+  --border-strong: #948d87;
+  --fg: #0d0d0d;
+  --fg-muted: #57534e;
+  --fg-subtle: #6f6863;
 
-  --accent: #0f766e;
-  --accent-fg: #ffffff;
-  --accent-soft: #e6f4f2;
+  --accent: #f66630;
+  --accent-strong: #c2410c;
+  --accent-fg: #1b1b1b;
+  --accent-soft: #fdece2;
 
-  --good: #15803d;
+  --good: #146c33;
   --good-soft: #e8f5ec;
-  --warn: #b45309;
-  --warn-soft: #fdf2e3;
+  /* Yellow, not amber: on a page whose accent is orange, an orange "stale
+     reporting" badge reads as a brand flourish instead of a warning. */
+  --warn: #866300;
+  --warn-soft: #fbf4dc;
   --bad: #b42318;
   --bad-soft: #fdecea;
 
@@ -31,23 +46,24 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0d0f13;
-    --surface: #15181e;
-    --surface-2: #1b1f26;
-    --border: #272c35;
-    --border-strong: #39404c;
-    --fg: #e8eaee;
-    --fg-muted: #9ba2b0;
-    --fg-subtle: #6b7280;
+    --bg: #1b1b1b;
+    --surface: #252525;
+    --surface-2: #2e2d2c;
+    --border: #3a3836;
+    --border-strong: #7a7571;
+    --fg: #f5f2f0;
+    --fg-muted: #a8a29e;
+    --fg-subtle: #9a938e;
 
-    --accent: #2dd4bf;
-    --accent-fg: #06201d;
-    --accent-soft: #10302d;
+    --accent: #ff7a42;
+    --accent-strong: #ff7a42;
+    --accent-fg: #1b1b1b;
+    --accent-soft: #3a2117;
 
     --good: #4ade80;
     --good-soft: #10281a;
-    --warn: #fbbf24;
-    --warn-soft: #2b2110;
+    --warn: #f5c518;
+    --warn-soft: #2b2410;
     --bad: #f87171;
     --bad-soft: #2b1514;
 
@@ -61,21 +77,22 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #0d0f13;
-  --surface: #15181e;
-  --surface-2: #1b1f26;
-  --border: #272c35;
-  --border-strong: #39404c;
-  --fg: #e8eaee;
-  --fg-muted: #9ba2b0;
-  --fg-subtle: #6b7280;
-  --accent: #2dd4bf;
-  --accent-fg: #06201d;
-  --accent-soft: #10302d;
+  --bg: #1b1b1b;
+  --surface: #252525;
+  --surface-2: #2e2d2c;
+  --border: #3a3836;
+  --border-strong: #7a7571;
+  --fg: #f5f2f0;
+  --fg-muted: #a8a29e;
+  --fg-subtle: #9a938e;
+  --accent: #ff7a42;
+  --accent-strong: #ff7a42;
+  --accent-fg: #1b1b1b;
+  --accent-soft: #3a2117;
   --good: #4ade80;
   --good-soft: #10281a;
-  --warn: #fbbf24;
-  --warn-soft: #2b2110;
+  --warn: #f5c518;
+  --warn-soft: #2b2410;
   --bad: #f87171;
   --bad-soft: #2b1514;
   --chart-1: #338ced;
@@ -96,6 +113,7 @@
   --color-fg-muted: var(--fg-muted);
   --color-fg-subtle: var(--fg-subtle);
   --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
   --color-accent-fg: var(--accent-fg);
   --color-accent-soft: var(--accent-soft);
   --color-good: var(--good);
@@ -104,14 +122,28 @@
   --color-warn-soft: var(--warn-soft);
   --color-bad: var(--bad);
   --color-bad-soft: var(--bad-soft);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-manrope);
+  --font-display: var(--font-anton);
   --font-mono: var(--font-geist-mono);
 }
 
 body {
   background: var(--bg);
   color: var(--fg);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+}
+
+/*
+ * The site sets headlines in PP Pangram Sans Compressed Extrabold, all caps.
+ * That face is not freely licensed, so Anton stands in: a single-weight
+ * condensed heavy with the same silhouette. Reserved for the wordmark and page
+ * titles — Anton has no second weight, so it cannot carry body copy.
+ */
+.display {
+  font-family: var(--font-anton), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
 }
 
 /* Tabular figures everywhere numbers are compared down a column. */
@@ -124,7 +156,7 @@ body {
 }
 
 *:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-strong);
   outline-offset: 2px;
   border-radius: 3px;
 }
