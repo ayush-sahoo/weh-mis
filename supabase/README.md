@@ -3,13 +3,46 @@
 The schema lives in `migrations/`, applied in filename order against the Supabase
 project `weh-mis` (`zefiiqypqrwplnbdqcvr`, ap-south-1).
 
-These files mirror what is already applied to that project. To stand the schema
-up somewhere new:
+To stand the schema up somewhere new:
 
 ```bash
 supabase link --project-ref <ref>
 supabase db push
 ```
+
+### What these filenames are, and are not
+
+Applying them in order reproduces the live schema. They are **not** a mirror of
+the project's own `schema_migrations` history:
+
+- Filenames for the first batch are tidied timestamps, not the times those
+  migrations were actually applied. Order is preserved, content is identical;
+  only the version strings differ. `supabase migration list` will therefore show
+  local and remote as divergent against this project even though the resulting
+  schema matches.
+- The live database also holds a `seed_demo_data` migration that is deliberately
+  not here. Those rows were deleted when the real portfolio history was loaded,
+  so re-creating them on a fresh database would be wrong.
+
+Six migrations had been applied to the project without being committed and were
+recovered from `supabase_migrations.schema_migrations` byte-for-byte: the
+extraction-runs founder policy, the enrichment webhook column, the
+help-request RPC, the Apollo digest fix, and the two view changes that exposed
+reported EBITDA and moved burn onto it. If you apply a migration through the
+dashboard or an MCP client, commit the file in the same change — otherwise the
+repository stops describing the thing it deploys.
+
+## Tests
+
+```bash
+psql "$DATABASE_URL" -f tests/derived_metrics.test.sql
+```
+
+Assertions over `mis_derived` — burn, margins, runway, growth — run inside a
+transaction that is rolled back, so it is safe to point at any database
+including production. A failing assertion raises, which aborts the transaction,
+so a failure cannot leave fixtures behind either. `ALL ASSERTIONS PASSED` is the
+only output on success.
 
 ## Shape
 
