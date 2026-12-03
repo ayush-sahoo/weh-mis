@@ -230,15 +230,16 @@ export class DeepSeekProvider implements ExtractionProvider {
   }
 
   /**
-   * Every month the document carries, for backfilling history. Text only:
-   * a years-wide grid is a spreadsheet, and routing it through the Files API
-   * would pay per page to re-discover a table we can already read exactly.
+   * Every month the document carries, for backfilling history.
+   *
+   * Spreadsheets go through as text — a years-wide grid is a table we can
+   * already read exactly, and paying per page to re-discover it would be
+   * waste. PDFs are the other case the portfolio actually contains: investor
+   * updates whose history lives in a rendered income-statement table, which
+   * only survives the Files API's layout parse. Those are short, a handful of
+   * pages rather than a years-wide grid, so the per-page cost is small.
    */
   async extractHistory(input: ExtractionInput): Promise<HistoryOutcome> {
-    if (input.kind === 'pdf') {
-      throw new Error('History extraction expects a spreadsheet, not a PDF.')
-    }
-
     const inputDefs = input.definitions.filter((d) => !d.is_derived)
     const zodSchema = buildHistorySchema(inputDefs.map((d) => d.key))
     const jsonSchema = z.toJSONSchema(zodSchema, { target: 'draft-7' }) as Record<
@@ -252,9 +253,30 @@ export class DeepSeekProvider implements ExtractionProvider {
       `note (for example "₹ in Lakhs") before reading any figure, and skip any ` +
       `total, budget or quarter column.`
 
+    const notes: string[] = []
+    let parsePages = 0
+    let user: unknown
+
+    if (input.kind === 'pdf') {
+      if (!input.base64) throw new Error('PDF content missing')
+      const { fileId } = await this.uploadDocument(
+        input.base64,
+        input.fileName,
+        input.mimeType,
+      )
+      parsePages = Math.max(1, Math.round(Buffer.from(input.base64, 'base64').length / 60_000))
+      notes.push('Document parsed by DeepSeek before extraction.')
+      user = [
+        { type: 'file', file_id: fileId },
+        { type: 'text', text: instruction },
+      ]
+    } else {
+      user = `<document name="${input.fileName}">\n${input.text ?? ''}\n</document>\n\n${instruction}`
+    }
+
     const { json, inputTokens, outputTokens } = await this.callTool({
       system: buildHistorySystemPrompt(inputDefs, input.companyName, input.businessModel),
-      user: `<document name="${input.fileName}">\n${input.text ?? ''}\n</document>\n\n${instruction}`,
+      user,
       jsonSchema,
       description: 'Return the extracted monthly MIS history.',
       maxTokens: 32000,
@@ -277,8 +299,9 @@ export class DeepSeekProvider implements ExtractionProvider {
       outputTokens,
       costUsd:
         (inputTokens / 1_000_000) * INPUT_PER_MTOK +
-        (outputTokens / 1_000_000) * OUTPUT_PER_MTOK,
-      notes: [],
+        (outputTokens / 1_000_000) * OUTPUT_PER_MTOK +
+        parsePages * PARSE_PER_PAGE,
+      notes,
     }
   }
 

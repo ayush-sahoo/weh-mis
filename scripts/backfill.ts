@@ -178,7 +178,10 @@ async function extract() {
       continue
     }
     try {
-      const chunks = sheetChunks(job.file, job.sheet, job.max_months ?? 15)
+      const isPdf = job.file.toLowerCase().endsWith('.pdf')
+      // A PDF goes up whole: the Files API parses it, and an investor update
+      // is a few pages, not a years-wide grid that needs splitting.
+      const chunks = isPdf ? [''] : sheetChunks(job.file, job.sheet, job.max_months ?? 15)
       const scoped = defs.filter(
         (d) => !d.business_models?.length || d.business_models.includes(job.business_model),
       )
@@ -198,12 +201,15 @@ async function extract() {
 
       for (const [i, text] of chunks.entries()) {
         const out = await provider.extractHistory!({
-          kind: 'xlsx',
-          text,
-          fileName:
-            `${job.name} — ${path.basename(job.file)} [${job.sheet}` +
-            (chunks.length > 1 ? `, part ${i + 1} of ${chunks.length}` : '') +
-            ']',
+          kind: isPdf ? 'pdf' : 'xlsx',
+          text: isPdf ? undefined : text,
+          base64: isPdf ? fs.readFileSync(job.file).toString('base64') : undefined,
+          mimeType: isPdf ? 'application/pdf' : undefined,
+          fileName: isPdf
+            ? `${job.name} — ${path.basename(job.file)}`
+            : `${job.name} — ${path.basename(job.file)} [${job.sheet}` +
+              (chunks.length > 1 ? `, part ${i + 1} of ${chunks.length}` : '') +
+              ']',
           companyName: job.name,
           businessModel: job.business_model,
           definitions: scoped,
