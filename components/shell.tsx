@@ -31,13 +31,8 @@ export function Shell({
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-20 border-b border-border bg-surface/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-4 px-4 sm:px-6">
-          <Link href="/" className="flex shrink-0 items-center gap-2.5">
-            <div className="display flex h-7 w-7 items-center justify-center rounded-md bg-accent text-[13px] text-accent-fg">
-              W
-            </div>
-            <span className="display hidden text-[15px] sm:inline">
-              WEH Ventures
-            </span>
+          <Link href="/" className="flex shrink-0 items-center" aria-label="WEH Ventures">
+            <span role="img" aria-label="WEH Ventures" className="weh-mark h-[22px] w-[40px]" />
           </Link>
 
           <span className="hidden h-5 w-px bg-border sm:block" />

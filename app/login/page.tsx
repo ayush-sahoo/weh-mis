@@ -23,11 +23,8 @@ export default async function LoginPage(props: PageProps<'/login'>) {
     <main className="flex min-h-screen items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm">
         <div className="mb-8">
-          <div className="mb-5 flex items-center gap-2.5">
-            <div className="display flex h-8 w-8 items-center justify-center rounded-md bg-accent text-[15px] text-accent-fg">
-              W
-            </div>
-            <span className="display text-[15px]">WEH Ventures</span>
+          <div className="mb-5 flex items-center">
+            <span role="img" aria-label="WEH Ventures" className="weh-mark h-[36px] w-[66px]" />
           </div>
           <h1 className="display text-2xl">Portfolio MIS</h1>
           <p className="mt-1.5 text-sm text-fg-muted">

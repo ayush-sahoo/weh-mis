@@ -160,3 +160,15 @@ body {
   outline-offset: 2px;
   border-radius: 3px;
 }
+
+/*
+ * The real WEH wordmark, lifted from the brush animation in the site header.
+ * Painted as a mask rather than an <img> so it inherits currentColor and so
+ * reads correctly on both the warm light ground and the dark one.
+ */
+.weh-mark {
+  display: block;
+  background-color: currentColor;
+  -webkit-mask: url(/weh-wordmark.png) center / contain no-repeat;
+  mask: url(/weh-wordmark.png) center / contain no-repeat;
+}
